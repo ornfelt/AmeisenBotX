@@ -1,6 +1,6 @@
 ---
 name: ameisenbotx-upstream-sync
-description: Land upstream AmeisenBotX commits in the ornfelt fork, one commit at a time. First run guards every local customization behind the USE_CUSTOM_CHANGES preprocessor directive (toggleable per csproj, default on) and proves the solution builds with it both on and off. Later runs cherry-pick the next unprocessed upstream commit from the read-only clone in ~/Downloads/AmeisenBotX, resolve conflicts against the guarded blocks, rebuild both configurations, and record the result in UPSTREAM_SYNC.md so the next run continues where this one stopped.
+description: Land upstream AmeisenBotX commits in the ornfelt fork, one commit at a time. First run guards every local customization behind the USE_CUSTOM_CHANGES preprocessor directive (toggleable per csproj, default on) and proves the solution builds with it both on and off. Later runs cherry-pick the next unprocessed upstream commit from the read-only clone in ~/Downloads/AmeisenBotX, resolve conflicts against the guarded blocks, rebuild both configurations, and record the result in UPSTREAM_SYNC.md so the next run continues where this one stopped; upstream_info.txt names the upstream commit the fork is synced through.
 disable-model-invocation: true
 argument-hint: "[empty means the next unprocessed commit, or: setup, status, <commit-id>, skip <commit-id> <reason>, replay <commit-id>, abort]"
 ---
@@ -173,7 +173,7 @@ Decide from the argument:
    If `UPSTREAM_SYNC.md` does not exist, this runs Setup instead and then stops - setup is a full
    run on its own.
 2. **Setup** - `setup`, or the ledger does not exist. Phase 0 below: guard the customizations,
-   wire up the csproj toggle, prove both builds, create the ledger. Does **not** continue into a
+   wire up the csproj toggle, prove both builds, create the ledger and `upstream_info.txt`. Does **not** continue into a
    commit; the guarded tree is worth reviewing on its own.
 3. **Specific commit** - a bare upstream commit id (`9a1c0369`), optionally spelled
    `apply <commit-id>`. Land that commit even if it is out of order.
@@ -181,7 +181,7 @@ Decide from the argument:
    commits remain, what the next one is, whether a cherry-pick is in progress, and the open
    questions. **Write nothing**, ledger included.
 5. **Skip** - `skip <commit-id> <reason>`. Record the commit as skipped in the ledger without
-   landing it, and move the high-water mark past it if it is the next one. Use this when the user
+   landing it, and move the high-water mark (and `upstream_info.txt`) past it if it is the next one. Use this when the user
    has answered "no" to a question a previous run asked.
 6. **Replay** - `replay <commit-id>`. Redo a commit whose earlier attempt was wrong or incomplete.
    Update the existing ledger row rather than adding a second one. Do not `git reset` the fork to
@@ -287,7 +287,8 @@ build does not.
 ### 6. Seed the ledger and stop
 
 Create `UPSTREAM_SYNC.md` (shape below) with the fork point as the high-water mark and no commit
-rows. Report, and do not continue into the first commit.
+rows, and `upstream_info.txt` (below) naming the fork point. Commit both together. Report, and do
+not continue into the first commit.
 
 ## The ledger
 
@@ -348,6 +349,22 @@ Rules for the ledger:
   and do it rather than assuming it was fine.
 - The ledger is a hint that makes orientation cheap, not the source of truth. If it disagrees with
   the fork's working tree, the tree wins and the ledger gets corrected in the same run.
+
+### upstream_info.txt
+
+`$FORK/upstream_info.txt` (tracked, next to the ledger) names the upstream commit the fork is synced
+through - the ledger's high-water mark, as its full 40-character hash
+(`git -C "$FORK" rev-parse <high-water>`):
+
+```text
+AmeisenBotX
+  commit <full hash of the high-water mark>
+```
+
+Setup writes it with the fork point. It changes whenever the high-water mark moves - a commit landed
+out of order by mode 3 does not move it - and is committed together with the ledger, every time the
+ledger is committed. When the ledger gets corrected, recompute the high-water mark, `Remaining` and
+`upstream_info.txt` from the rows in the same run.
 
 ## Landing a commit
 
@@ -613,10 +630,25 @@ was not updated with upstream's change. Go back to step 4 rather than deleting t
 ### 8. Record
 
 Update `UPSTREAM_SYNC.md`: add or update the row, fill the `Conflicts` column, move the high-water
-mark if this commit closed the gap, refresh `Upstream HEAD when last checked` and `Remaining`, and
+mark if this commit closed the gap (and update `upstream_info.txt` when it moved), refresh
+`Upstream HEAD when last checked` and `Remaining`, and
 add or clear any open question. Commit the ledger update as part of the cherry-pick commit
 (`git commit --amend`) or as a separate follow-up commit - either is fine, but do not leave it
 uncommitted.
+
+### Committing the ledger
+
+`UPSTREAM_SYNC.md` and `upstream_info.txt` are always committed together - in the step 8 commit
+after a landed commit, and the same way on their own by a run that changes them without landing a
+commit (`setup`, `skip`, `no-mirror`, a ledger correction):
+
+```bash
+git -C "$FORK" add UPSTREAM_SYNC.md upstream_info.txt
+git -C "$FORK" commit -m "Record upstream <commit> in the sync ledger"   # setup: "Seed the upstream sync ledger"
+```
+
+An `asked` run leaves the cherry-pick in progress, so it commits nothing; its ledger changes go in
+with the ledger commit of the run that finishes the pick. No `Co-Authored-By` trailer.
 
 ## One commit at a time
 
@@ -652,7 +684,7 @@ Every run ends with, in this order:
 2. **What changed in the fork** - file by file. For a cherry-pick, the interesting part is not
    upstream's 609 files but the conflicts: which files conflicted, and how each was resolved. Say
    explicitly if a csproj was touched, if a guard was added, moved or removed, and if nothing was
-   written.
+   written. Give the high-water mark and what `upstream_info.txt` now names.
 3. **Behavior** - in plain words, what this changes for someone running the bot: new features from
    upstream, and whether any local customization behaves differently now. Be honest about
    "probably nothing visible". If a customization was reshaped, say what it does now.
