@@ -366,6 +366,14 @@ out of order by mode 3 does not move it - and is committed together with the led
 ledger is committed. When the ledger gets corrected, recompute the high-water mark, `Remaining` and
 `upstream_info.txt` from the rows in the same run.
 
+**One `commit` line per tip of the mark.** Normally that is one line. Should the mark ever be a
+pair - two lines of history that both have decided commits, neither tip containing the other - each
+tip gets its own `commit` line, the newest (by commit date) first, and a `<high-water>..upstream/main`
+range means `upstream/main ^<tip> ^<tip>`. A tip that is an ancestor of another tip is dropped,
+which is how a pair goes back to one line. Tools that read the file (`git_port_status.py` in
+`my_notes/scripts/git_stats`) exclude every `commit` line when counting. This rule is the same in
+every upstream-sync skill.
+
 ## Landing a commit
 
 ### 1. Orient
