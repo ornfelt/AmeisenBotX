@@ -7,7 +7,7 @@ argument-hint: "[empty means the next unprocessed commit, or: setup, status, <co
 
 # Sync upstream AmeisenBotX commits into the fork
 
-`Code2/C#/AmeisenBotX` is a fork of `Jnnshschl/AmeisenBotX`. It carries a handful of local gameplay
+`dev/cs/AmeisenBotX` is a fork of `Jnnshschl/AmeisenBotX`. It carries a handful of local gameplay
 customizations on top of the shared history. Upstream keeps moving; this skill walks upstream's
 history forward from the fork point, **one commit at a time**, and lands each commit in the fork
 while keeping the local customizations working.
@@ -30,7 +30,7 @@ accordingly (`UP="$HOME/Downloads/AmeisenBotX"`) and the rest of the commands ar
 
 Target - the fork this skill writes to, remote `https://github.com/ornfelt/AmeisenBotX`:
 
-`$code_root_dir/Code2/C#/AmeisenBotX` (PowerShell: `$env:code_root_dir\Code2\C#\AmeisenBotX`)
+`$code_root_dir/dev/cs/AmeisenBotX` (PowerShell: `$env:code_root_dir\dev\cs\AmeisenBotX`)
 
 `code_root_dir` is an environment variable.
 
@@ -45,7 +45,7 @@ two trees. Everything at or before it is already in the fork by definition and n
 
 ## Scope guard
 
-- Write only inside `$code_root_dir/Code2/C#/AmeisenBotX`.
+- Write only inside `$code_root_dir/dev/cs/AmeisenBotX`.
 - **Never write anything under `~/Downloads/AmeisenBotX`** - no commits, no checkouts, no
   `git stash`, no branch switching, no `git clean`. It is read-only reference material and must
   stay on `master` with a clean worktree so the next run finds the same history. Reading is
@@ -202,7 +202,7 @@ A bare `mirror` or `no-mirror` with no commit id means the newest row whose `Not
 **Before anything else**, check two things:
 
 ```bash
-FORK="$code_root_dir/Code2/C#/AmeisenBotX"
+FORK="$code_root_dir/dev/cs/AmeisenBotX"
 cat "$FORK/UPSTREAM_SYNC.md" 2>/dev/null || echo "NO LEDGER - setup mode"
 git -C "$FORK" status --short
 ls "$FORK/.git/CHERRY_PICK_HEAD" 2>/dev/null && echo "CHERRY-PICK IN PROGRESS"
@@ -224,7 +224,7 @@ Runs once, before any upstream commit is touched.
 ### 1. Confirm the fork point and the local diff
 
 ```bash
-FORK="$code_root_dir/Code2/C#/AmeisenBotX"
+FORK="$code_root_dir/dev/cs/AmeisenBotX"
 UP="$USERPROFILE/Downloads/AmeisenBotX"
 
 git -C "$FORK" merge-base master 7f2e3bc8          # must print 7f2e3bc8...
@@ -269,7 +269,7 @@ git -C "$FORK" show 7f2e3bc8:AmeisenBotX.Core/Engines/Grinding/DefaultGrindEngin
 Both must compile. This is the point of the whole phase.
 
 ```powershell
-cd "$env:code_root_dir\Code2\C#\AmeisenBotX"
+cd "$env:code_root_dir\dev\cs\AmeisenBotX"
 dotnet build AmeisenBotX.sln -c Debug --nologo -v m
 dotnet build AmeisenBotX.sln -c Debug --nologo -v m -p:UseCustomChanges=false
 ```
@@ -379,7 +379,7 @@ every upstream-sync skill.
 ### 1. Orient
 
 ```bash
-FORK="$code_root_dir/Code2/C#/AmeisenBotX"
+FORK="$code_root_dir/dev/cs/AmeisenBotX"
 UP="$USERPROFILE/Downloads/AmeisenBotX"
 
 cat "$FORK/UPSTREAM_SYNC.md"                       # the cheap answer first
@@ -614,7 +614,7 @@ Do not raise the same question again on a later run.
 ### 7. Build both configurations
 
 ```powershell
-cd "$env:code_root_dir\Code2\C#\AmeisenBotX"
+cd "$env:code_root_dir\dev\cs\AmeisenBotX"
 dotnet build AmeisenBotX.sln -c Debug --nologo -v m
 dotnet build AmeisenBotX.sln -c Debug --nologo -v m -p:UseCustomChanges=false
 ```
